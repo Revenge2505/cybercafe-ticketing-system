@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cyber Counter</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style id="css">
+/* VOICE: a busy front desk — quick, plain, confident; every number readable from a step back.
+   IDEA: the station board on a gaming-parlour wall — one lit tile per machine, its timer counting down.
+   PICTURE: the floor grid itself; cobalt = in use, white = free, coral = time up, lemon = booked or waiting.
+   COLOUR and TYPE: cobalt dominant, lemon support, coral accent, on white or deep indigo; Rajdhani for names and clocks, Inter for the rest.
+   LAYOUT: slim cobalt header with live counts and tabs, then the board with the waiting list beside it (below it on phones). */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0f2c);--pan:light-dark(#f1f3fc,#151b47);--ink:light-dark(#0b0f2a,#eef0ff);--mute:light-dark(#555c7e,#a7add6);--line:light-dark(#d9ddf0,#2b3272);--co:light-dark(#2340e0,#3b58f5);--coD:light-dark(#1a31b5,#2a44d6);--lem:#ffd84d;--cor:#ff5b3a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big,.tok,.code,dd,.hl,.bt{font-family:Rajdhani,Inter,sans-serif;font-weight:700;line-height:1.05}
+h1{font-size:32px;margin:0}h2{font-size:26px;margin:0 0 12px}h3{font-size:26px;margin:0 0 14px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+button:hover{border-color:var(--co)}button:disabled{opacity:.45;cursor:not-allowed}
+button.pri{background:var(--co);border-color:var(--co);color:#fff}button.pri:hover{background:var(--coD)}
+button.danger{background:var(--cor);border-color:var(--cor);color:#1d0600}
+button.link{min-height:0;padding:0;border:0;background:none;text-decoration:underline}
+:focus-visible{outline:3px solid var(--lem);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:12px}
+label input,label select,label textarea{color:var(--ink);font-weight:400}
+.top{background:var(--co);color:#fff;padding:16px max(4vw,16px) 0}
+.row1{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-end;justify-content:space-between;max-width:1400px;margin:auto}
+.sub{margin:4px 0 0;font-size:14px;opacity:.88;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.sub button{min-height:30px;padding:0 10px;font-size:13px;background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
+.kpis{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0}.kpis dt{font-size:13px;opacity:.8}
+.kpis dd{margin:0;font-size:34px;white-space:nowrap}.kpis small{font-size:18px;opacity:.7}
+.tabs{display:flex;gap:4px;max-width:1400px;margin:14px auto 0}
+.tabs a{flex:none;color:#fff;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:600;opacity:.88}
+.tabs a[aria-current]{background:var(--bg);color:var(--ink);opacity:1}
+.scroll{overflow-x:auto}
+.samp{margin:0;padding:10px max(4vw,16px);font-size:14px;background:var(--lem);color:#1b1600}
+.band{padding:24px max(4vw,16px) 64px;max-width:1400px;margin:auto}
+.floor{display:grid;gap:24px}@media(min-width:1000px){.floor{grid-template-columns:minmax(0,1fr) 330px}}
+.bar-h{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:14px}.bar-h h2{margin:0}
+.bar-h input{width:auto;max-width:100%}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{min-height:40px;border-radius:999px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.tile{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:16px;border:2px solid var(--line);background:var(--bg);min-height:200px}
+.th{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.th b{font-family:Rajdhani,sans-serif;font-size:24px}
+.th span{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid currentColor;opacity:.8;white-space:nowrap}
+.big{font-size:44px;margin:4px 0 0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big small{font:600 13px Inter,sans-serif;opacity:.8;margin-left:6px}
+.meta{margin:0;font-size:14px;opacity:.88}
+.bk{margin:0;font-size:13px;font-weight:600;background:var(--lem);color:#1b1600;border-radius:8px;padding:4px 8px;align-self:flex-start}
+.prog{height:6px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}.prog i{display:block;height:100%;background:#fff}
+.acts{display:flex;gap:8px;margin-top:auto;padding-top:6px}.acts button{flex:1}
+.tile.free{border-color:var(--co)}.tile.free .big{color:var(--co)}
+.tile.busy,.tile.soon{background:var(--co);border-color:var(--co);color:#fff}
+.tile.soon{border-color:var(--cor);box-shadow:inset 0 0 0 2px var(--cor)}
+.tile.soon .big small{background:var(--cor);color:#1d0600;padding:1px 6px;border-radius:6px;opacity:1}
+.tile.up{background:var(--cor);border-color:var(--cor);color:#1d0600}
+.tile.up .prog{background:rgba(0,0,0,.15)}.tile.up .prog i{background:#1d0600}
+.tile.busy button,.tile.soon button{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.45);color:#fff}
+.tile.up button{background:rgba(255,255,255,.4);border-color:rgba(0,0,0,.25);color:#1d0600}
+.tile.ooo{background:repeating-linear-gradient(135deg,var(--pan) 0 10px,var(--bg) 10px 20px);color:var(--mute);border-style:dashed}.tile.ooo .big{font-size:28px}
+@media(prefers-reduced-motion:no-preference){.tile.up{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--cor) 35%,transparent)}}}
+.q,.card{background:var(--pan);border-radius:16px;padding:18px;align-self:start}
+.qf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:12px}.qf button{grid-column:1/-1}
+.ql,.bl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ql li,.bl li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;align-items:center;background:var(--bg);border-radius:12px;padding:10px}
+.ql li.empty,.bl li.empty{display:block;color:var(--mute);background:none;padding:4px 0}
+.ql .acts-r,.bl .acts-r{grid-column:1/-1}
+.tok{font-size:26px;background:var(--lem);color:#1b1600;border-radius:10px;min-width:48px;text-align:center;padding:4px 6px}
+.ql small,.bl small{display:block;color:var(--mute);font-size:13px}
+.bt{font-size:26px;white-space:nowrap;min-width:4.6em}
+.dh{font-size:20px;margin:20px 0 8px}
+.cols{display:grid;gap:24px}@media(min-width:900px){.cols{grid-template-columns:360px minmax(0,1fr)}}
+.hint{color:var(--mute);font-size:14px;margin:0 0 12px}
+.lbl{font-size:14px;font-weight:600;color:var(--mute);margin:4px 0 6px}
+.wide{width:100%;margin-top:14px}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:8px;border-bottom:1.5px solid var(--line);white-space:nowrap}
+.tbl td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.code{font-size:21px;letter-spacing:.04em;white-space:nowrap}
+.acts-r{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.acts-r button{min-height:38px;padding:0 12px}
+tr.void td:not(:last-child){text-decoration:line-through;opacity:.5}
+.chip{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--pan);white-space:nowrap}
+.chip.late{background:var(--cor);color:#1d0600}.chip.soon{background:var(--lem);color:#1b1600}
+.empty{color:var(--mute)}
+.just{background:var(--lem);color:#1b1600;border-radius:16px;padding:16px 18px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.just .code{font-size:42px;display:block}.just button{background:#fff;color:#1b1600;border-color:#1b1600}
+.tots{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0 0 10px;font-size:15px}.tots b{font-family:Rajdhani,sans-serif;font-size:22px}
+#modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px}#modal[hidden]{display:none}
+.scrim{position:absolute;inset:0;background:rgba(5,8,30,.55)}
+.dlg{position:relative;background:var(--bg);border-radius:18px;padding:22px;width:min(540px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:12px 0}
+.chips button{min-height:64px;display:grid;place-items:center;border-radius:12px;padding:8px;line-height:1.2}
+.chips button span{font-family:Rajdhani,sans-serif;font-size:22px;font-weight:700}
+.chips button[aria-pressed=true]{background:var(--co);border-color:var(--co);color:#fff}
+.warn{background:color-mix(in srgb,var(--cor) 16%,var(--bg));border-left:4px solid var(--cor);padding:8px 12px;border-radius:8px;font-size:14px;margin:10px 0 0}
+.foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.sum{margin:0;font-size:15px}.btns{display:flex;gap:8px;margin-left:auto}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0 0 14px}
+.facts div{background:var(--pan);border-radius:10px;padding:8px 12px}.facts dt{font-size:13px;color:var(--mute)}.facts dd{margin:0;font-size:22px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:90vw}#toast.on{opacity:1}
+.hl{font-size:clamp(34px,6vw,52px);margin:0 0 6px;text-wrap:balance}
+.rgrid{display:grid;gap:20px;margin-top:20px}@media(min-width:900px){.rgrid{grid-template-columns:1fr 1fr}}
+.rows{display:grid;gap:8px}
+.rw{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.tr{height:14px;background:var(--bg);border-radius:7px;overflow:hidden}.tr i{display:block;height:100%;background:var(--co);border-radius:7px}.tr i.sel{background:var(--cor)}
+.split{display:flex;height:22px;border-radius:8px;overflow:hidden;margin:12px 0 6px;background:var(--pan)}.split i{display:block}
+.sec{margin-bottom:28px}.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tbl input{min-height:40px}
+.chk{display:flex;align-items:center;gap:8px;margin:0;color:var(--ink);font-weight:500;white-space:nowrap}.chk input{width:20px;height:20px;min-height:0}
+.savebar{position:sticky;bottom:12px;background:var(--lem);color:#1b1600;padding:10px 16px;border-radius:12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.savebar[hidden]{display:none}
+@media(min-width:700px){.bl li{grid-template-columns:auto minmax(0,1fr) auto auto}.bl .acts-r{grid-column:auto}}
+@media(max-width:600px){.big small{display:block;margin:2px 0 0;width:max-content}h1{font-size:26px}.kpis{gap:4px 18px}.kpis dd{font-size:26px}.big{font-size:36px}.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.tile{min-height:184px;padding:12px}.acts{flex-direction:column;gap:6px}.two{grid-template-columns:1fr}.rw{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}.tbl{font-size:14px}}
+</style>
+</head>
+<body>
+<div id="app"><p style="padding:24px">Opening the counter…</p></div>
+<div id="modal" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script id="code">
+{
+const FONT='https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Inter:wght@400;500;600&display=swap';
+const CSS=document.getElementById('css').textContent;
+const CODE=document.getElementById('code').textContent;
+const MIN=60000, DAY=86400000, GRACE=2;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const now=()=>Date.now()+skew;   // skew = server clock - this device's clock
+const pad=n=>String(n).padStart(2,'0');
+const rs=n=>(n<0?'−':'')+'₹'+Math.abs(Math.round(n||0)).toLocaleString('en-IN');
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const dayStart=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).getTime()};
+const hm=t=>new Date(t).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
+const dlabel=k=>new Date(dayStart(k)).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+const dur=m=>{m=Math.max(0,Math.round(m));return m>=60?Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':''):m+'m'};
+const clock=ms=>{const neg=ms<0;ms=Math.abs(ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (neg?'+':'')+(h?h+':'+pad(m):m)+':'+pad(x)};
+const sumA=a=>a.reduce((m,p)=>m+p.amt,0);
+const blank=()=>({v:1,cafe:'Cyber Counter',sample:false,seq:{tok:0,day:''},stations:[],plans:[],sessions:[],tickets:[],bookings:[],queue:[],pays:[]});
+const planLabel=p=>p.type+' · '+p.name;
+
+let S=blank(),skew=0,loaded=false,setupDirty=false,status='Connecting…',lastJson='';
+let PIN='';try{PIN=localStorage.getItem('cc-pin')||''}catch(e){}
+let sound=false,ac=null;try{sound=localStorage.getItem('cc-sound')==='1'}catch(e){}
+const TABS=[['floor','Floor'],['tickets','Tickets'],['bookings','Bookings'],['payments','Payments'],['reports','Reports'],['setup','Setup']];
+const hashView=()=>{const h=location.hash.slice(1);return TABS.some(t=>t[0]===h)?h:'floor'};
+let view=hashView(),uiF='All',uiPd=dayKey(now()),uiRd=dayKey(now());
+
+const st=id=>S.stations.find(x=>x.id===id);
+const active=id=>S.sessions.find(x=>x.st===id&&!x.end);
+const endOf=s=>s.start+s.min*MIN;
+const plansFor=type=>S.plans.filter(p=>p.type===type).sort((a,b)=>a.min-b.min||a.price-b.price);
+const types=()=>[...new Set(S.stations.map(s=>s.type))];
+const dueTotal=s=>(s.dues||[]).reduce((a,d)=>a+d.amt,0);
+const nextBk=(id,within)=>{const t=now();return S.bookings.filter(b=>b.st===id&&b.status==='open'&&b.at+15*MIN>t&&b.at<t+within).sort((a,b)=>a.at-b.at)[0]};
+const freeOf=type=>{const c=S.stations.filter(x=>x.type===type&&!x.ooo&&!active(x.id));return c.find(x=>!nextBk(x.id,60*MIN))||c[0]};
+const bkHit=(id,from,to,skip)=>S.bookings.find(b=>b.id!==skip&&b.st===id&&b.status==='open'&&b.at<to&&b.at+b.min*MIN>from);
+const rang=new Set();
+
+function setStatus(t){status=t;const el=$('#sv');if(el)el.textContent=t}
+// Every change goes to the server; the server answers with the new state and we redraw from it.
+function applyState(s){
+  skew=s.now-Date.now();               // use the server's clock so every counter agrees on timers
+  const j=JSON.stringify({...s,now:0}),changed=j!==lastJson;lastJson=j;S=s;
+  if(!loaded){loaded=true;S.sessions.forEach(x=>{if(!x.end&&endOf(x)<now())rang.add(x.id)})}
+  return changed;
+}
+const headers=()=>PIN?{'Content-Type':'application/json','X-Counter-Pin':PIN}:{'Content-Type':'application/json'};
+async function api(method,path,data){
+  const opt={method,headers:headers()};if(data!==undefined)opt.body=JSON.stringify(data);
+  let r;try{r=await fetch(path,opt)}catch(e){setStatus('Offline — check the server');toast('Could not reach the server');throw e}
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401){pinDlg();throw new Error('pin')}
+  if(!r.ok){toast(j.error||'Something went wrong');throw new Error(j.error||r.status)}
+  setStatus('Live');if(j.state){applyState(j.state);render()}
+  return j;
+}
+const send=(method,path,data)=>api(method,path,data).then(()=>true,()=>false);
+// Poll so a change made on one counter shows up on the others within a few seconds.
+async function refresh(){
+  if(!M.hidden||setupDirty)return;
+  try{const r=await fetch('/api/state',{headers:headers()});if(r.status===401)return pinDlg();
+    const j=await r.json(),a=document.activeElement;setStatus('Live');
+    if(applyState(j.state)&&!(a&&a.matches('input,select,textarea')))render()}
+  catch(e){setStatus('Offline — retrying')}
+}
+function pinDlg(){
+  if(!M.hidden&&M.querySelector('#m-pin'))return;
+  modal(`<h3>Staff PIN</h3><p class="hint">This counter is protected. Enter the PIN set on the server.</p><label>PIN<input id="m-pin" type="password" inputmode="numeric" autocomplete="off"></label><div class="foot"><span></span><div class="btns"><button class="pri" id="m-go">Unlock</button></div></div>`);
+  M.onclick=e=>{if(e.target.closest('#m-go')){PIN=M.querySelector('#m-pin').value.trim();try{localStorage.setItem('cc-pin',PIN)}catch(err){}closeM();refresh()}};
+}
+function toast(msg){
+  try{sessionStorage.setItem('cc-toast',JSON.stringify([msg,now()]))}catch(e){}
+  const el=$('#toast');el.textContent=msg;el.classList.add('on');clearTimeout(toast.t);
+  toast.t=setTimeout(()=>{el.classList.remove('on');try{sessionStorage.removeItem('cc-toast')}catch(e){}},2800);
+}
+function armed(b,label){if(b.dataset.armed)return true;b.dataset.armed='1';const old=b.textContent;b.textContent=label||'Tap again to confirm';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=old}},4000);return false}
+function copy(text){
+  const fall=()=>modal(`<h3>Copy this</h3><textarea readonly rows="8">${esc(text)}</textarea><div class="foot"><span></span><div class="btns"><button data-close>Done</button></div></div>`);
+  try{navigator.clipboard.writeText(text).then(()=>toast('Copied'),fall)}catch(e){fall()}
+}
+function beep(){if(!sound||!ac)return;try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.6)}catch(e){}}
+
+/* ---------- views ---------- */
+function render(){
+  const t=now(),today=dayKey(t),avail=S.stations.filter(x=>!x.ooo),busy=avail.filter(x=>active(x.id)).length;
+  const rev=sumA(S.pays.filter(p=>!p.void&&dayKey(p.at)===today));
+  if(uiF!=='All'&&!types().includes(uiF))uiF='All';
+  $('#app').innerHTML=`<header class="top"><div class="row1"><div><h1>${esc(S.cafe)}</h1><p class="sub"><span id="clk"></span><span id="sv">${esc(status)}</span><button data-a="sound" aria-pressed="${sound}">${sound?'Time-up beep on':'Time-up beep off'}</button></p></div>
+  <dl class="kpis"><div><dt>Free</dt><dd>${avail.length-busy}<small>/${avail.length}</small></dd></div><div><dt>In use</dt><dd>${busy}</dd></div><div><dt>Waiting</dt><dd>${S.queue.length}</dd></div><div><dt>Taken today</dt><dd>${rs(rev)}</dd></div></dl></div>
+  <nav class="tabs scroll">${TABS.map(([k,l])=>`<a href="#${k}"${k===view?' aria-current="page"':''}>${l}</a>`).join('')}</nav></header>
+  ${S.sample?`<p class="samp">You're looking at sample data so you can try everything. <button class="link" data-a="clearSample">Start fresh</button> keeps the stations and rate plans and clears the rest.</p>`:''}
+  <main class="band" id="v">${loaded?VIEWS[view]():'<p class="empty">Connecting to the counter server…</p>'}</main>`;
+  tick();
+}
+function tile(x){
+  const head=`<div class="th"><b>${esc(x.name)}</b><span>${esc(x.type)}</span></div>`,s=active(x.id),b=nextBk(x.id,90*MIN);
+  const bkNote=b?`<p class="bk">Booked ${hm(b.at)} · ${esc(b.cust)}</p>`:'';
+  if(x.ooo)return `<article class="tile ooo">${head}<p class="big">Out of order</p><div class="acts"><button data-a="fix" data-id="${x.id}">Back in service</button></div></article>`;
+  if(s){const due=dueTotal(s);return `<article class="tile busy" data-sess="${s.id}" data-start="${s.start}" data-end="${endOf(s)}">${head}<p class="big"></p><p class="meta">${esc(s.cust||'Walk-in')} · till ${hm(endOf(s))}${s.ticket?' · ticket':''}${due?` · <b>due ${rs(due)}</b>`:''}</p><div class="prog"><i></i></div>${bkNote}<div class="acts"><button data-a="extend" data-id="${s.id}">+ Time</button><button data-a="stop" data-id="${s.id}">Stop</button></div></article>`}
+  return `<article class="tile free">${head}<p class="big">Free</p>${bkNote||'<p class="meta">Ready</p>'}<div class="acts"><button class="pri" data-a="start" data-id="${x.id}">Start</button></div></article>`;
+}
+function vFloor(){
+  const list=S.stations.filter(x=>uiF==='All'||x.type===uiF),tps=types();
+  const q=S.queue.map(q=>{const fr=freeOf(q.type);return `<li><span class="tok">${q.tok}</span><div><b>${esc(q.cust)}</b><small>${esc(q.type)} · waiting ${dur((now()-q.at)/MIN)}</small></div><span></span><div class="acts-r"><button class="${fr?'pri':''}" data-a="assign" data-id="${q.id}"${fr?'':' disabled'}>${fr?'Seat at '+esc(fr.name):'None free yet'}</button><button data-a="unq" data-id="${q.id}">Remove</button></div></li>`}).join('');
+  return `<div class="floor"><section><div class="bar-h"><h2>Floor</h2>${tps.length>1?`<div class="seg" role="group" aria-label="Filter">${['All',...tps].map(ty=>`<button data-a="filter" data-v="${esc(ty)}" aria-pressed="${ty===uiF}">${esc(ty)}</button>`).join('')}</div>`:''}</div>
+  <div class="grid">${list.map(tile).join('')||'<p class="empty">No stations yet. Add your PCs and consoles in Setup.</p>'}</div></section>
+  <aside class="q"><h2>Waiting list</h2><form id="qf" class="qf"><input name="cust" placeholder="Name" aria-label="Customer name" required autocomplete="off"><select name="type" aria-label="Wants">${tps.map(ty=>`<option>${esc(ty)}</option>`).join('')}</select><button class="pri">Give token ${tokNext()}</button></form><ol class="ql">${q||'<li class="empty">Nobody waiting.</li>'}</ol></aside></div>`;
+}
+const tokNext=()=>S.seq.day===dayKey(now())?S.seq.tok+1:1;
+const radio=(name,opts)=>`<input type="hidden" name="${name}" value="${opts[0][0]}"><div class="seg" data-radio="${name}">${opts.map(([v,l],i)=>`<button type="button" data-r="${v}" aria-pressed="${i===0}">${l}</button>`).join('')}</div>`;
+function vTickets(){
+  const last=S.tickets[S.tickets.length-1],just=last&&now()-last.sold<3*MIN?last:null;
+  const rows=S.tickets.slice().reverse().map(t=>`<tr data-k="${esc((t.code+' '+(t.cust||'')).toLowerCase())}"><td class="code">${esc(t.code)}</td><td>${esc(t.type)}</td><td class="n">${t.left>0?dur(t.left)+' of '+dur(t.min):'Used up'}</td><td>${esc(t.cust||'—')}</td><td style="white-space:nowrap">${dlabel(dayKey(t.sold))}</td><td><div class="acts-r">${t.left>0?`<button data-a="useTk" data-id="${esc(t.code)}">Use</button>`:''}<button data-a="copy" data-v="${esc(t.code)}">Copy</button></div></td></tr>`).join('');
+  return `${just?`<div class="just"><div>Just sold · ${esc(just.type)} · ${dur(just.min)}<span class="code">${esc(just.code)}</span>Write this on the slip or send it to the customer.</div><button data-a="copy" data-v="${esc(just.code)}">Copy code</button></div>`:''}
+  <div class="cols"><section class="card"><h2>Sell a time ticket</h2><p class="hint">The customer pays now and gets a code for any free station of that type, today or later. Minutes they don't use go back on the ticket.</p>
+  <form id="tf"><label>Plan<select name="plan" required>${S.plans.map(p=>`<option value="${p.id}">${esc(planLabel(p))} — ${rs(p.price)}</option>`).join('')}</select></label><label>Customer (optional)<input name="cust" autocomplete="off"></label><p class="lbl">Paid by</p>${radio('meth',[['UPI','UPI'],['Cash','Cash']])}<button class="pri wide"${S.plans.length?'':' disabled'}>Sell ticket</button></form></section>
+  <section><div class="bar-h"><h2>Tickets</h2><input id="tq" type="search" placeholder="Search code or name" aria-label="Search tickets"></div><div class="scroll"><table class="tbl"><thead><tr><th>Code</th><th>Type</th><th class="n">Time left</th><th>Customer</th><th>Sold</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="6" class="empty">No tickets sold yet.</td></tr>'}</tbody></table></div></section></div>`;
+}
+function vBookings(){
+  const t=now(),today=dayKey(t),open=S.bookings.filter(b=>b.status==='open').sort((a,b)=>a.at-b.at),days=[...new Set(open.map(b=>dayKey(b.at)))];
+  const li=b=>{const x=st(b.st)||{name:'Removed station'},late=t>b.at+10*MIN,soon=!late&&b.at-t<60*MIN,busy=active(b.st);
+    const ci=b.at-t<60*MIN?`<button class="pri" data-a="checkin" data-id="${b.id}"${busy||x.ooo?' disabled':''}>${busy?'In use till '+hm(endOf(busy)):'Check in'}</button>`:'';
+    return `<li><span class="bt">${hm(b.at)}</span><div><b>${esc(x.name)} · ${esc(b.cust)}</b><small>${dur(b.min)}, till ${hm(b.at+b.min*MIN)}${b.phone?' · '+esc(b.phone):''}${b.adv?' · '+rs(b.adv)+' advance':''}</small></div>${late?'<span class="chip late">Late</span>':soon?'<span class="chip soon">Soon</span>':'<span></span>'}<div class="acts-r">${ci}${late?`<button data-a="noshow" data-id="${b.id}">No-show</button>`:''}<button data-a="cancelBk" data-id="${b.id}">Cancel</button></div></li>`};
+  const past=S.bookings.filter(b=>b.status!=='open').sort((a,b)=>b.at-a.at).slice(0,15);
+  const opts=S.stations.filter(x=>!x.ooo).map(x=>`<option value="${x.id}">${esc(x.name)} — ${esc(x.type)}</option>`).join('');
+  const nt=new Date(Math.ceil((t+15*MIN)/(15*MIN))*15*MIN);
+  return `<div class="cols"><section class="card"><h2>New booking</h2><form id="bf"><label>Station<select name="st" required>${opts}</select></label><div class="two"><label>Date<input type="date" name="date" value="${dayKey(nt)}" min="${today}" required></label><label>Time<input type="time" name="time" value="${pad(nt.getHours())}:${pad(nt.getMinutes())}" required></label></div>
+  <label>How long<select name="min">${[30,60,90,120,180,240].map(m=>`<option value="${m}"${m===60?' selected':''}>${dur(m)}</option>`).join('')}</select></label><div class="two"><label>Name<input name="cust" required autocomplete="off"></label><label>Phone<input name="phone" inputmode="tel" autocomplete="off"></label></div>
+  <label>Advance (₹, optional)<input name="adv" type="number" min="0" step="10" inputmode="numeric" placeholder="0"></label><p class="lbl">Advance paid by</p>${radio('meth',[['UPI','UPI'],['Cash','Cash']])}<button class="pri wide"${opts?'':' disabled'}>Book</button></form></section>
+  <section><h2>Coming up</h2>${days.map(k=>`<h3 class="dh">${k===today?'Today':dlabel(k)}</h3><ul class="bl">${open.filter(b=>dayKey(b.at)===k).map(li).join('')}</ul>`).join('')||'<p class="empty">No bookings yet.</p>'}
+  ${past.length?`<details style="margin-top:24px"><summary>Recent past bookings</summary><ul class="bl" style="margin-top:10px">${past.map(b=>`<li><span class="bt">${hm(b.at)}</span><div><b>${esc((st(b.st)||{name:'—'}).name)} · ${esc(b.cust)}</b><small>${dlabel(dayKey(b.at))}</small></div><span class="chip">${{done:'Checked in',cancel:'Cancelled',noshow:'No-show'}[b.status]}</span></li>`).join('')}</ul></details>`:''}</section></div>`;
+}
+function vPayments(){
+  const k=uiPd,a=dayStart(k),list=S.pays.filter(p=>p.at>=a&&p.at<a+DAY).sort((x,y)=>y.at-x.at),live=list.filter(p=>!p.void);
+  const rows=list.map(p=>`<tr class="${p.void?'void':''}"><td style="white-space:nowrap">${hm(p.at)}</td><td>${esc(p.cat)}${p.plan?' · '+esc(p.plan):''}</td><td>${esc((st(p.st)||{}).name||'—')}</td><td>${esc(p.cust||'—')}</td><td>${esc(p.m)}</td><td class="n">${rs(p.amt)}</td><td><div class="acts-r"><button data-a="void" data-id="${p.id}">${p.void?'Restore':'Void'}</button></div></td></tr>`).join('');
+  return `<div class="cols"><section class="card"><h2>Record another sale</h2><p class="hint">Printouts, scans, snacks, headphones — anything that isn't station time.</p><form id="of"><label>What<input name="what" required placeholder="Printing · 6 pages" autocomplete="off"></label><label>Amount (₹)<input name="amt" type="number" min="1" step="1" required inputmode="numeric"></label><p class="lbl">Paid by</p>${radio('meth',[['UPI','UPI'],['Cash','Cash']])}<button class="pri wide">Add sale</button></form></section>
+  <section><div class="bar-h"><h2>Payments</h2><input type="date" id="pd" value="${k}" min="${dayKey(now()-(S.historyDays-1)*DAY)}" max="${dayKey(now())}" aria-label="Day"></div>
+  <p class="tots"><span>UPI <b>${rs(sumA(live.filter(p=>p.m==='UPI')))}</b></span><span>Cash <b>${rs(sumA(live.filter(p=>p.m==='Cash')))}</b></span><span>Total <b>${rs(sumA(live))}</b></span><span>${live.length} payments</span></p>
+  <div class="scroll"><table class="tbl"><thead><tr><th>Time</th><th>For</th><th>Station</th><th>Customer</th><th>Paid by</th><th class="n">Amount</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="7" class="empty">No payments on this day.</td></tr>'}</tbody></table></div></section></div>`;
+}
+function vReports(){
+  const k=uiRd,a=dayStart(k),b=a+DAY,t=now(),live=S.pays.filter(p=>!p.void&&p.at>=a&&p.at<b);
+  const tot=sumA(live),upi=sumA(live.filter(p=>p.m==='UPI')),cash=sumA(live.filter(p=>p.m==='Cash'));
+  const sess=S.sessions.filter(s=>s.start>=a&&s.start<b);
+  const used=S.stations.map(x=>[x.name,S.sessions.filter(s=>s.st===x.id).reduce((m,s)=>m+Math.max(0,Math.min(b,s.end||t)-Math.max(a,s.start)),0)/MIN/60]);
+  const hrs=used.reduce((m,u)=>m+u[1],0);
+  const group=(arr,key)=>{const m=new Map();arr.forEach(p=>{const g=key(p);m.set(g,(m.get(g)||0)+p.amt)});return [...m].sort((x,y)=>y[1]-x[1])};
+  const week=[...Array(7)].map((_,i)=>{const kk=dayKey(a-(6-i)*DAY+3*3600000),aa=dayStart(kk);return [dlabel(kk),sumA(S.pays.filter(p=>!p.void&&p.at>=aa&&p.at<aa+DAY))]});
+  const unpaid=S.sessions.filter(s=>dueTotal(s)>0);
+  const rows=(items,fmt,sel)=>{const mx=Math.max(1,...items.map(i=>i[1]));return items.length?`<div class="rows">${items.map(([l,v],i)=>`<div class="rw"><span>${esc(l)}</span><span class="tr"><i class="${i===sel?'sel':''}" style="width:${Math.max(0,v)/mx*100}%"></i></span><b class="n">${fmt(v)}</b></div>`).join('')}</div>`:'<p class="empty">Nothing on this day.</p>'};
+  const pct=v=>tot?Math.round(v/(upi+cash||1)*100):0;
+  return `<div class="bar-h"><div><h2 class="hl">${rs(tot)} taken${k===dayKey(t)?' today':' on '+dlabel(k)}</h2><p class="hint" style="margin:0">${sess.length} sessions started · ${hrs.toFixed(1)} station-hours used · ${live.length} payments</p></div><div class="btnrow"><input type="date" id="rd" value="${k}" min="${dayKey(t-(S.historyDays-1)*DAY)}" max="${dayKey(t)}" aria-label="Day"><button data-a="csv">Copy day as CSV</button></div></div>
+  ${tot?`<div class="split"><i style="flex:${Math.max(upi,0)};background:var(--co)"></i><i style="flex:${Math.max(cash,0)};background:var(--lem)"></i></div><p class="tots"><span>UPI <b>${rs(upi)}</b> ${pct(upi)}%</span><span>Cash <b>${rs(cash)}</b> ${pct(cash)}%</span></p>`:''}
+  <div class="rgrid"><section class="card"><h2>Last 7 days</h2>${rows(week,rs,6)}</section><section class="card"><h2>By rate plan</h2>${rows(group(live.filter(p=>p.amt>0),p=>p.cat==='Advance'?'Booking advances':p.cat==='Other'?'Other sales':p.plan||p.cat),rs)}</section>
+  <section class="card"><h2>By kind of sale</h2>${rows(group(live,p=>p.cat),rs)}</section><section class="card"><h2>Hours used per station</h2>${rows(used,v=>v.toFixed(1)+' h')}</section>
+  <section class="card"><h2>Still unpaid</h2>${unpaid.length?`<ul class="bl">${unpaid.map(s=>`<li><span class="bt">${rs(dueTotal(s))}</span><div><b>${esc(s.cust||'Walk-in')}</b><small>${esc((st(s.st)||{}).name||'')} · ${dlabel(dayKey(s.start))} ${hm(s.start)}${s.end?'':' · still playing'}</small></div><span></span><div class="acts-r"><button class="pri" data-a="settle" data-id="${s.id}">Mark paid</button></div></li>`).join('')}</ul>`:'<p class="empty">Nothing owed. Pay-later sessions show up here until they are settled.</p>'}</section></div>`;
+}
+function vSetup(){
+  const tl=[...new Set(['PC','Gaming PC','PS5','Xbox',...types()])];
+  return `<section class="card sec"><h2>Café</h2><label>Name shown at the top<input data-k="cafe" value="${esc(S.cafe)}" autocomplete="off"></label></section>
+  <section class="sec"><div class="bar-h"><h2>Stations</h2><button data-a="addSt">Add station</button></div><div class="scroll"><table class="tbl"><thead><tr><th>Name</th><th>Type</th><th>Status</th><th></th></tr></thead><tbody>${S.stations.map(x=>`<tr><td><input data-k="st" data-f="name" data-id="${x.id}" value="${esc(x.name)}" aria-label="Station name"></td><td><input data-k="st" data-f="type" data-id="${x.id}" value="${esc(x.type)}" list="types" aria-label="Type"></td><td><label class="chk"><input type="checkbox" data-k="st" data-f="ooo" data-id="${x.id}"${x.ooo?' checked':''}>Out of order</label></td><td><div class="acts-r"><button data-a="delSt" data-id="${x.id}"${active(x.id)?' disabled title="In use"':''}>Remove</button></div></td></tr>`).join('')||'<tr><td colspan="4" class="empty">No stations yet.</td></tr>'}</tbody></table></div><datalist id="types">${tl.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></section>
+  <section class="sec"><div class="bar-h"><h2>Rate plans</h2><button data-a="addPl">Add plan</button></div><p class="hint">A plan applies to every station with the same type. The shortest plan for a type also sets the over-time rate (charged after ${GRACE} minutes' grace).</p><div class="scroll"><table class="tbl"><thead><tr><th>Name</th><th>Type</th><th class="n">Minutes</th><th class="n">Price ₹</th><th></th></tr></thead><tbody>${S.plans.map(p=>`<tr><td><input data-k="pl" data-f="name" data-id="${p.id}" value="${esc(p.name)}" aria-label="Plan name"></td><td><input data-k="pl" data-f="type" data-id="${p.id}" value="${esc(p.type)}" list="types" aria-label="Type"></td><td><input data-k="pl" data-f="min" data-id="${p.id}" type="number" min="1" value="${p.min}" inputmode="numeric" aria-label="Minutes" style="width:6em"></td><td><input data-k="pl" data-f="price" data-id="${p.id}" type="number" min="0" value="${p.price}" inputmode="numeric" aria-label="Price" style="width:6em"></td><td><div class="acts-r"><button data-a="delPl" data-id="${p.id}">Remove</button></div></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No plans yet.</td></tr>'}</tbody></table></div></section>
+  <section class="card sec"><h2>Backup</h2><p class="hint">Everything is stored in the server's database file. Download a backup now and then and keep it somewhere safe.</p><div class="btnrow"><button data-a="backup">Download backup</button></div></section>
+  <div class="savebar" id="savebar"${setupDirty?'':' hidden'}><span>You have unsaved changes.</span><button class="pri" data-a="saveSetup">Save changes</button></div>`;
+}
+const VIEWS={floor:vFloor,tickets:vTickets,bookings:vBookings,payments:vPayments,reports:vReports,setup:vSetup};
+
+function tick(){
+  const t=now(),c=$('#clk');
+  if(c)c.textContent=new Date(t).toLocaleString('en-IN',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',second:'2-digit'});
+  document.querySelectorAll('.tile[data-end]').forEach(el=>{
+    const e=+el.dataset.end,s0=+el.dataset.start,left=e-t,k=left<0?'up':left<5*MIN?'soon':'busy';
+    if(!el.classList.contains(k)){el.classList.remove('busy','soon','up');el.classList.add(k);if(k==='up'&&!rang.has(el.dataset.sess)){rang.add(el.dataset.sess);beep()}}
+    el.querySelector('.big').innerHTML=clock(left)+`<small>${left<0?'over time':k==='soon'?'ending':'left'}</small>`;
+    el.querySelector('.prog i').style.width=Math.min(100,Math.max(0,(t-s0)/(e-s0)*100))+'%';
+  });
+}
+
+/* ---------- dialogs ---------- */
+const M=$('#modal');
+function modal(html){M.onclick=null;M.oninput=null;M.innerHTML=`<div class="scrim" data-close></div><div class="dlg" role="dialog" aria-modal="true">${html}</div>`;M.hidden=false;const f=M.querySelector('.dlg select,.dlg input,.dlg textarea');if(f)f.focus()}
+function closeM(){M.hidden=true;M.innerHTML=''}
+M.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeM()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!M.hidden)closeM()});
+const meSeg=(cur,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button data-m="${v}" aria-pressed="${v===cur}">${l}</button>`).join('')}</div>`;
+const press=(sel,b)=>M.querySelectorAll(sel).forEach(x=>x.setAttribute('aria-pressed',x===b));
+const PAYS=[['UPI','UPI'],['Cash','Cash'],['Due','Pay later']];
+
+function startDlg(o={}){
+  const free=S.stations.filter(x=>!x.ooo&&!active(x.id));
+  if(!free.length){toast('Every station is busy right now');return}
+  const pick=(o.st&&free.find(x=>x.id===o.st))||(o.type&&free.find(x=>x.type===o.type))||free[0];
+  const m={st:pick.id,plan:null,how:o.code?'ticket':'plan',code:o.code||'',meth:'UPI',credit:o.booking?o.booking.adv||0:0};
+  modal(`<h3>Start a session</h3><label>Station<select id="m-st">${free.map(x=>`<option value="${x.id}"${x.id===m.st?' selected':''}>${esc(x.name)} — ${esc(x.type)}</option>`).join('')}</select></label>
+  <div class="two"><label>Customer<input id="m-cu" value="${esc(o.cust||'')}" placeholder="Walk-in" autocomplete="off"></label><label>Phone<input id="m-ph" value="${esc(o.phone||'')}" inputmode="tel" autocomplete="off"></label></div>
+  <div class="seg" id="m-how"><button data-h="plan">Pay for time</button><button data-h="ticket">Use a ticket code</button></div><div id="m-body"></div><p id="m-warn" class="warn" hidden></p>
+  <div class="foot"><p id="m-sum" class="sum"></p><div class="btns"><button data-close>Cancel</button><button class="pri" id="m-go">Start</button></div></div>`);
+  const typeOf=()=>st(m.st).type;
+  function calc(){
+    if(m.how==='plan'){const p=S.plans.find(x=>x.id===m.plan);if(!p)return {ok:false,msg:'Pick a plan'};return {ok:true,min:p.min,amt:Math.max(0,p.price-m.credit),p}}
+    const tk=S.tickets.find(x=>x.code===m.code.trim().toUpperCase());
+    if(!tk)return {ok:false,msg:m.code.trim()?'No ticket with that code.':'Type the code printed on the ticket.'};
+    if(tk.left<=0)return {ok:false,msg:'This ticket has no time left.'};
+    if(tk.type!==typeOf())return {ok:false,msg:`This is a ${tk.type} ticket. Pick a ${tk.type} station.`};
+    return {ok:true,min:tk.left,amt:0,tk};
+  }
+  function sum(){
+    const c=calc(),x=st(m.st),w=M.querySelector('#m-warn'),ti=M.querySelector('#m-ti');
+    M.querySelector('#m-go').disabled=!c.ok;
+    if(ti)ti.textContent=c.tk?`${dur(c.tk.left)} left on this ${c.tk.type} ticket${c.tk.cust?' · '+c.tk.cust:''}`:(c.msg||'');
+    if(!c.ok){M.querySelector('#m-sum').textContent=m.how==='plan'?c.msg:'';w.hidden=true;return}
+    const end=now()+c.min*MIN;
+    M.querySelector('#m-sum').innerHTML=`Ends <b>${hm(end)}</b> · ${c.tk?'paid by ticket':c.amt?`${m.meth==='Due'?'collect later':'collect'} <b>${rs(c.amt)}</b>`:'nothing to collect'}${m.credit&&!c.tk?` <small>(${rs(m.credit)} advance used)</small>`:''}`;
+    const b=bkHit(m.st,now(),end,o.booking&&o.booking.id);
+    w.hidden=!b;if(b)w.textContent=`${x.name} is booked for ${b.cust} at ${hm(b.at)}. This session would run into it.`;
+  }
+  function body(){
+    press('#m-how button',M.querySelector(`[data-h="${m.how}"]`));
+    const ps=plansFor(typeOf());if(!ps.some(p=>p.id===m.plan))m.plan=ps[0]?ps[0].id:null;
+    M.querySelector('#m-body').innerHTML=m.how==='plan'
+      ?(ps.length?`<div class="chips">${ps.map(p=>`<button data-p="${p.id}" aria-pressed="${p.id===m.plan}">${esc(p.name)}<span>${rs(p.price)}</span></button>`).join('')}</div>`:`<p class="warn">No rate plans for ${esc(typeOf())} yet. Add one in Setup.</p>`)+`<p class="lbl">Payment</p>${meSeg(m.meth,PAYS)}`
+      :`<label style="margin-top:12px">Ticket code<input id="m-code" value="${esc(m.code)}" placeholder="CC-XXXX" autocapitalize="characters" autocomplete="off"></label><p id="m-ti" class="hint"></p>`;
+    sum();
+  }
+  M.onclick=e=>{
+    const h=e.target.closest('[data-h]'),p=e.target.closest('[data-p]'),me=e.target.closest('[data-m]');
+    if(h){m.how=h.dataset.h;body()}
+    if(p){m.plan=p.dataset.p;press('[data-p]',p);sum()}
+    if(me){m.meth=me.dataset.m;press('[data-m]',me);sum()}
+    if(e.target.closest('#m-go'))go();
+  };
+  M.oninput=e=>{if(e.target.id==='m-code'){m.code=e.target.value;sum()}};
+  M.querySelector('#m-st').onchange=e=>{m.st=e.target.value;body()};
+  async function go(){
+    const c=calc();if(!c.ok)return;const btn=M.querySelector('#m-go');btn.disabled=true;
+    const req={station_id:m.st,customer:M.querySelector('#m-cu').value.trim(),phone:M.querySelector('#m-ph').value.trim(),method:m.meth};
+    if(c.tk)req.ticket_code=c.tk.code;else req.plan_id=c.p.id;
+    if(o.booking)req.booking_id=o.booking.id;if(o.queue)req.queue_id=o.queue;
+    const name=st(m.st).name;
+    if(await send('POST','/api/sessions',req)){closeM();const s=active(m.st);toast(`${name} started${s?' · ends '+hm(endOf(s)):''}`)}else btn.disabled=false;
+  }
+  body();
+}
+function extendDlg(id){
+  const s=S.sessions.find(x=>x.id===id),x=st(s.st),ps=plansFor(x.type);let plan=ps[0]&&ps[0].id,meth='UPI';
+  modal(`<h3>Add time · ${esc(x.name)}</h3><p class="hint">${esc(s.cust||'Walk-in')} · ends ${hm(endOf(s))} now.</p>${ps.length?`<div class="chips">${ps.map((p,i)=>`<button data-p="${p.id}" aria-pressed="${i===0}">+ ${esc(p.name)}<span>${rs(p.price)}</span></button>`).join('')}</div>`:'<p class="warn">No rate plans for this type yet.</p>'}
+  <p class="lbl">Payment</p>${meSeg(meth,PAYS)}<p id="m-warn" class="warn" hidden></p><div class="foot"><p class="sum" id="m-sum"></p><div class="btns"><button data-close>Cancel</button><button class="pri" id="m-go"${ps.length?'':' disabled'}>Add time</button></div></div>`);
+  const sum=()=>{const p=S.plans.find(q=>q.id===plan);if(!p)return;const ne=endOf(s)+p.min*MIN,b=bkHit(s.st,endOf(s),ne),w=M.querySelector('#m-warn');
+    M.querySelector('#m-sum').innerHTML=`New end <b>${hm(ne)}</b> · ${meth==='Due'?'collect later':'collect'} <b>${rs(p.price)}</b>`;w.hidden=!b;if(b)w.textContent=`${x.name} is booked for ${b.cust} at ${hm(b.at)}.`};
+  M.onclick=e=>{const p=e.target.closest('[data-p]'),me=e.target.closest('[data-m]');
+    if(p){plan=p.dataset.p;press('[data-p]',p);sum()}if(me){meth=me.dataset.m;press('[data-m]',me);sum()}
+    const btn=e.target.closest('#m-go');if(btn){const p=S.plans.find(q=>q.id===plan);if(!p)return;btn.disabled=true;
+      send('POST',`/api/sessions/${s.id}/extend`,{plan_id:p.id,method:meth}).then(ok=>{if(!ok)return btn.disabled=false;
+        closeM();const n=S.sessions.find(q=>q.id===s.id);toast(`${x.name} now ends ${hm(endOf(n||s))}`)})}};
+  sum();
+}
+async function stopDlg(id){
+  const s=S.sessions.find(x=>x.id===id),x=st(s.st);let bill;
+  try{bill=await api('GET',`/api/sessions/${id}/bill`)}catch(e){return}   // the server works out the bill
+  const n=now(),over=bill.overtime_minutes,sug=bill.suggested_overtime_charge,dues=bill.dues,back=bill.ticket_minutes_back,base=plansFor(x.type)[0];let meth='UPI';
+  modal(`<h3>End session · ${esc(x.name)}</h3><dl class="facts"><div><dt>Customer</dt><dd>${esc(s.cust||'Walk-in')}</dd></div><div><dt>Played</dt><dd>${dur((n-s.start)/MIN)} of ${dur(s.min)}</dd></div>${over>0?`<div><dt>Over time</dt><dd>${dur(over)} <small style="font:500 13px Inter,sans-serif">after ${GRACE}m grace</small></dd></div>`:''}${dues?`<div><dt>Pay-later due</dt><dd>${rs(dues)}</dd></div>`:''}${back?`<div><dt>Back on ticket</dt><dd>${dur(back)}</dd></div>`:''}</dl>
+  ${over>0?`<label>Over-time charge in ₹ (suggested from the ${esc(base?base.name:'')} rate)<input id="m-ot" type="number" min="0" step="5" value="${sug}" inputmode="numeric"></label>`:''}
+  <div id="m-pay"><p class="lbl">Collect by</p>${meSeg(meth,[['UPI','UPI'],['Cash','Cash'],['Due','Leave unpaid']])}</div>
+  <div class="foot"><p class="sum" id="m-sum"></p><div class="btns"><button data-close>Cancel</button><button class="pri" id="m-go">End session</button></div></div>`);
+  const ot=()=>Math.max(0,Math.round(+((M.querySelector('#m-ot')||{}).value||0)));
+  const sum=()=>{const v=dues+ot();M.querySelector('#m-pay').hidden=!v;M.querySelector('#m-sum').innerHTML=v?`${meth==='Due'?'Leave':'Collect'} <b>${rs(v)}</b>`:'Nothing to collect'};
+  M.oninput=sum;
+  M.onclick=e=>{const me=e.target.closest('[data-m]');if(me){meth=me.dataset.m;press('[data-m]',me);sum()}
+    const btn=e.target.closest('#m-go');if(btn){btn.disabled=true;
+      send('POST',`/api/sessions/${id}/stop`,{overtime_charge:ot(),method:meth}).then(ok=>{if(!ok)return btn.disabled=false;
+        closeM();toast(`${x.name} is free${back?` · ${dur(back)} back on ${s.ticket}`:''}`)})}};
+  sum();
+}
+function settleDlg(id){
+  const s=S.sessions.find(x=>x.id===id);let meth='UPI';
+  modal(`<h3>Settle ${rs(dueTotal(s))}</h3><p class="hint">${esc(s.cust||'Walk-in')} · ${esc((st(s.st)||{}).name||'')} · ${dlabel(dayKey(s.start))}</p>${meSeg(meth,[['UPI','UPI'],['Cash','Cash']])}<div class="foot"><span></span><div class="btns"><button data-close>Cancel</button><button class="pri" id="m-go">Mark paid</button></div></div>`);
+  M.onclick=e=>{const me=e.target.closest('[data-m]');if(me){meth=me.dataset.m;press('[data-m]',me)}
+    if(e.target.closest('#m-go'))send('POST',`/api/sessions/${s.id}/settle`,{method:meth}).then(ok=>{if(ok){closeM();toast('Marked paid')}})};
+}
+function cancelDlg(b){
+  const x=st(b.st)||{name:''};
+  if(!b.adv){send('POST',`/api/bookings/${b.id}/status`,{status:'cancel'}).then(ok=>ok&&toast('Booking cancelled'));return}
+  modal(`<h3>Cancel ${esc(b.cust)}'s booking?</h3><p class="hint">${esc(x.name)} · ${dlabel(dayKey(b.at))} ${hm(b.at)} · ${rs(b.adv)} advance paid.</p><div class="foot"><button data-close>Keep booking</button><div class="btns"><button id="m-keep">Cancel, keep advance</button><button class="pri" id="m-ref">Cancel and refund</button></div></div>`);
+  M.onclick=e=>{const k=e.target.closest('#m-keep'),r=e.target.closest('#m-ref');if(!k&&!r)return;
+    send('POST',`/api/bookings/${b.id}/status`,{status:'cancel',refund:!!r}).then(ok=>{if(ok){closeM();toast(r?`Refunded ${rs(b.adv)}`:'Booking cancelled')}})};
+}
+
+/* ---------- forms and actions ---------- */
+const FORMS={
+  qf:d=>{const cust=d.cust.trim();if(!cust)return;
+    send('POST','/api/queue',{customer:cust,type:d.type}).then(ok=>{if(ok){const q=S.queue[S.queue.length-1];toast(`Token ${q?q.tok:''} for ${cust}`)}})},
+  tf:d=>send('POST','/api/tickets',{plan_id:d.plan,customer:d.cust.trim(),method:d.meth}),
+  bf:d=>{const [h,mi]=d.time.split(':').map(Number),at=dayStart(d.date)+(h*60+mi)*MIN,min=+d.min,x=st(d.st);
+    if(!x)return;if(at<now()-5*MIN)return toast('That time has already passed');
+    const c=bkHit(d.st,at,at+min*MIN);if(c)return toast(`Clashes with ${c.cust}'s booking at ${hm(c.at)}`);   // quick check here, the server checks again
+    send('POST','/api/bookings',{station_id:d.st,starts_at:at,minutes:min,customer:d.cust.trim(),phone:d.phone.trim(),advance:Math.max(0,Math.round(+d.adv||0)),method:d.meth})
+      .then(ok=>ok&&toast(`Booked ${x.name} · ${dlabel(d.date)} ${hm(at)}`))},
+  of:d=>{const amt=Math.round(+d.amt);if(!(amt>0))return;send('POST','/api/payments',{description:d.what.trim(),amount:amt,method:d.meth}).then(ok=>ok&&toast(`Added ${rs(amt)}`))}
+};
+document.addEventListener('submit',e=>{e.preventDefault();const f=FORMS[e.target.id];if(f)f(Object.fromEntries(new FormData(e.target)))});
+const ACTS={
+  start:id=>startDlg({st:id}),extend:id=>extendDlg(id),stop:id=>stopDlg(id),settle:id=>settleDlg(id),
+  fix:id=>send('POST',`/api/stations/${id}/service`,{}),
+  filter:(id,b)=>{uiF=b.dataset.v;render()},
+  assign:id=>{const q=S.queue.find(x=>x.id===id),fr=q&&freeOf(q.type);if(fr)startDlg({st:fr.id,cust:q.cust,queue:q.id})},
+  unq:id=>send('DELETE',`/api/queue/${id}`),
+  useTk:id=>{const t=S.tickets.find(x=>x.code===id);if(t)startDlg({type:t.type,code:id,cust:t.cust})},
+  copy:(id,b)=>copy(b.dataset.v),
+  checkin:id=>{const b=S.bookings.find(x=>x.id===id);if(b)startDlg({st:b.st,cust:b.cust,phone:b.phone,booking:b})},
+  noshow:id=>send('POST',`/api/bookings/${id}/status`,{status:'noshow'}),
+  cancelBk:id=>cancelDlg(S.bookings.find(x=>x.id===id)),
+  void:(id,b)=>{const p=S.pays.find(x=>x.id===id);if(!p.void&&!armed(b,'Sure?'))return;send('POST',`/api/payments/${id}/void`,{voided:!p.void})},
+  csv:()=>{const a=dayStart(uiRd),q=v=>'"'+String(v).replace(/"/g,'""')+'"';copy(['Time,Kind,Plan,Station,Customer,Paid by,Amount,Voided',...S.pays.filter(p=>p.at>=a&&p.at<a+DAY).sort((x,y)=>x.at-y.at).map(p=>[new Date(p.at).toLocaleString('en-IN'),p.cat,p.plan,(st(p.st)||{}).name||'',p.cust,p.m,p.amt,p.void?'yes':''].map(q).join(','))].join('\n'))},
+  sound:()=>{sound=!sound;try{localStorage.setItem('cc-sound',sound?'1':'0')}catch(e){}if(sound&&!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}beep();render()},
+  addSt:()=>{const ty=types()[0]||'PC';S.stations.push({id:uid(),type:ty,ooo:false,name:ty+' '+pad(S.stations.filter(x=>x.type===ty).length+1)});setupDirty=true;render()},
+  delSt:(id,b)=>{if(!armed(b,'Sure?'))return;S.stations=S.stations.filter(x=>x.id!==id);setupDirty=true;render()},
+  addPl:()=>{S.plans.push({id:uid(),name:'1 hour',type:types()[0]||'PC',min:60,price:40});setupDirty=true;render()},
+  delPl:(id,b)=>{if(!armed(b,'Sure?'))return;S.plans=S.plans.filter(x=>x.id!==id);setupDirty=true;render()},
+  saveSetup:()=>{setupDirty=false;send('PUT','/api/setup',{cafe:S.cafe,stations:S.stations,plans:S.plans}).then(ok=>{if(ok)toast('Setup saved');else{setupDirty=true;const sb=$('#savebar');if(sb)sb.hidden=false}})},
+  backup:async()=>{try{const r=await fetch('/api/export',{headers:headers()});if(!r.ok)throw 0;const u=URL.createObjectURL(await r.blob()),a=document.createElement('a');
+    a.href=u;a.download=`cyber-counter-backup-${dayKey(now())}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}catch(e){toast('Could not download the backup')}}
+};
+document.addEventListener('click',e=>{
+  if(sound&&!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(err){}}
+  const r=e.target.closest('[data-r]');
+  if(r){const g=r.closest('[data-radio]');g.querySelectorAll('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x===r));g.parentElement.querySelector(`input[name="${g.dataset.radio}"]`).value=r.dataset.r;return}
+  const b=e.target.closest('[data-a]');if(!b||b.disabled||!ACTS[b.dataset.a])return;
+  ACTS[b.dataset.a](b.dataset.id,b);
+});
+document.addEventListener('input',e=>{if(e.target.id==='tq'){const q=e.target.value.trim().toLowerCase();document.querySelectorAll('tr[data-k]').forEach(tr=>tr.hidden=!!q&&!tr.dataset.k.includes(q))}});
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.id==='pd'){uiPd=el.value||dayKey(now());render();return}
+  if(el.id==='rd'){uiRd=el.value||dayKey(now());render();return}
+  const k=el.dataset.k;if(!k)return;
+  if(k==='cafe')S.cafe=el.value.trim()||'Cyber Counter';
+  else{const o=(k==='st'?S.stations:S.plans).find(x=>x.id===el.dataset.id),f=el.dataset.f;if(!o)return;
+    o[f]=el.type==='checkbox'?el.checked:(f==='min'||f==='price')?Math.max(f==='min'?1:0,Math.round(+el.value||0)):(el.value.trim()||o[f])}
+  setupDirty=true;const sb=$('#savebar');if(sb)sb.hidden=false;
+});
+addEventListener('hashchange',()=>{view=hashView();render();scrollTo(0,0)});
+
+render();
+refresh();
+setInterval(refresh,5000);
+setInterval(tick,1000);
+setInterval(()=>{const a=document.activeElement;if(loaded&&M.hidden&&view==='floor'&&!(a&&a.matches('input,select,textarea')))render()},30000);
+}
+</script>
+</body>
+</html>
